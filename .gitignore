@@ -1,0 +1,74 @@
+# Environment variables & secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local uploads & runtime media
+uploads/
+media/
+backend/uploads/
+
+# AI datasets & trained model weights (keep only notes/code in Git)
+ai/datasets/*
+!ai/datasets/.gitkeep
+!ai/datasets/README.md
+*.pt
+*.pth
+*.onnx
+*.h5
+*.ckpt
+*.pkl
+
+# MQTT / TLS local dev secrets & runtime data
+infrastructure/mqtt/passwd
+infrastructure/mqtt/certs/*
+!infrastructure/mqtt/certs/.gitkeep
+infrastructure/mqtt/data/
+infrastructure/mqtt/log/
+
+# Docker local volumes / backups
+*.sql.bak
+*.dump
+backups/
+
+# IDEs & editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
