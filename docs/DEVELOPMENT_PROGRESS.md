@@ -23,14 +23,20 @@
   - Synced local `main` via `--ff-only` to `968acbd` (PR #1 merge of Task 2.3 verified).
   - Created `feature/2.5-frontend-foundation` and scaffolded React `19.3.1` + TypeScript `5.9.3` + Vite `8.4.5` + Tailwind CSS `4.3.5` + `shadcn/ui` (new-york style, 5 primitives: `button`, `card`, `badge`, `alert`, `skeleton`) + React Router `7.18.8` + TanStack Query `5.108.9` + Axios `1.22.0` + Lucide React `1.94.0` (`0 vulnerabilities`, zero peer conflicts).
   - Implemented modular `frontend/src/` structure, mobile-first `AppShell` (hamburger drawer + desktop sidebar), live `BackendStatusCard` connected to `GET /api/v1/health` via `VITE_API_BASE_URL` (showing service/version/env/INR currency, simulator & safety flags, `X-Request-ID`, loading/offline/retry states), and 7 honest `"Planned – Not Yet Implemented"` placeholder routes (`/farmer`, `/smart-farm`, `/irrigation`, `/marketplace`, `/vendor`, `/buyer`, `/admin`) plus 404.
-  - Verified: `npm run typecheck` (`exit 0`), `npm run test` (`6 passed (6)` in Vitest), `npm run build` (`vite build` succeeded in `465ms`), live Vite HTTP `200`, live FastAPI HTTP `200` with CORS header `Access-Control-Allow-Origin: http://127.0.0.1:5173` and `Access-Control-Expose-Headers: X-Request-ID`, `.gitignore` blocking `frontend/node_modules`, `frontend/dist`, and `frontend/.env`, and manual browser checks completed by developer. **Branch committed locally; not pushed to GitHub.**
+  - Verified: `npm run typecheck` (`exit 0`), `npm run test` (`6 passed (6)` in Vitest), `npm run build` (`vite build` succeeded in `465ms`), live Vite HTTP `200`, live FastAPI HTTP `200` with CORS header `Access-Control-Allow-Origin: http://127.0.0.1:5173` and `Access-Control-Expose-Headers: X-Request-ID`, `.gitignore` blocking `frontend/node_modules`, `frontend/dist`, and `frontend/.env`, and manual browser checks completed by developer. **Merged into `main` via PR #2 (`b727c18`).**
+- **Guide Task 2.6 (GitHub Actions CI — Branch `feature/2.6-github-actions-ci`, committed locally `6286ced`):**
+  - Synced local `main` via `--ff-only` to `b727c18` (PR #2 merge of Task 2.5 verified).
+  - Created [.github/workflows/ci.yml](../.github/workflows/ci.yml) with two parallel `ubuntu-latest` jobs (`backend` on Python `3.14`, `frontend` on Node.js `22`), `push`/`pull_request` triggers for `main`, `permissions: contents: read`, concurrency cancellation, and pip/npm caching.
+  - Verified Linux (`manylinux`/`x86_64`) and Windows `cp314` wheel availability for all pinned backend dependencies (`fastapi==0.168.3`, `uvicorn==0.58.0`, `pydantic==2.14.4`, `pydantic-core==2.50.5`, `pydantic-settings==2.16.4`, `pytest==9.2.0`, `httpx==0.29.0`).
+  - Local validation passed: YAML syntax/structure check via `pyyaml`, backend `pip check` (`No broken requirements found.`), `pytest` (`9 passed, 1 non-blocking warning`), frontend clean `npm ci` (`added 149 packages, 0 vulnerabilities`), `npm run typecheck` (`exit 0`), `npm run test` (`6 passed (6)`), and `npm run build` (`487ms`).
+  - **Remote execution pending:** Actual GitHub Actions runner execution will be verified after pushing `feature/2.6-github-actions-ci` and opening a PR.
 
 ## Current
-- Task 2.5 committed locally on `feature/2.5-frontend-foundation`. Stopped before Task 2.2 / 2.4 / 2.6.
+- Task 2.6 committed locally on `feature/2.6-github-actions-ci` (pending GitHub push and PR CI verification).
 
 ## Next
-- Push `feature/2.5-frontend-foundation` and merge to `main` via PR when approved.
-- **Guide Task 2.4** (SQLAlchemy + Alembic), **Task 2.2** (Docker Desktop + PostGIS/Mosquitto), or **Task 2.6** (GitHub Actions CI).
+- Open a PR for `feature/2.6-github-actions-ci` and verify live GitHub Actions execution on `ubuntu-latest`.
+- Next development tasks: **Guide Task 2.2** (Docker Desktop + PostGIS/Mosquitto) and **Guide Task 2.4** (SQLAlchemy + Alembic).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -39,7 +45,7 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `968acbd` with Task 2.3 merged; `feature/2.5-frontend-foundation` is local only, not pushed).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `b727c18` with Tasks 2.3 and 2.5 merged; `feature/2.6-github-actions-ci` committed locally, pending push/PR verification).
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
