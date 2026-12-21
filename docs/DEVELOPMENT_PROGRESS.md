@@ -18,14 +18,19 @@
   - Verified Python `3.13` is **not** installed (`py -0p` mislabels Anaconda's Python `3.14.6` as `3.13`). Verified live PyPI Windows wheel availability for Python `3.14` across both current deps (`fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, `pytest`, `httpx`) and future deps (`sqlalchemy`, `psycopg`, `psycopg-binary`, `paho-mqtt`, `argon2-cffi`, `opencv-python`, `torch`).
   - Created `backend/.venv` using Python `3.14.6` and installed only Task 2.3 packages pinned in [requirements.txt](../backend/requirements.txt).
   - Implemented modular FastAPI foundation: [config.py](../backend/app/core/config.py), [health.py](../backend/app/api/v1/health.py) (`GET /api/v1/health`), [router.py](../backend/app/api/v1/router.py), [main.py](../backend/app/main.py) (CORS, `X-Request-ID`, standard error envelope, `dependency_overrides` fix for `create_app(settings)`), [pytest.ini](../backend/pytest.ini), and [test_health.py](../backend/tests/test_health.py).
-  - Verified live Uvicorn (`GET /api/v1/health` HTTP `200`, `GET /docs` HTTP `200`, `GET /api/v1/openapi.json` HTTP `200`) and `pytest` (`9 passed, 1 non-blocking warning`) after final review fixes (`X-Request-ID` validation, `expose_headers=["X-Request-ID"]`, `jsonable_encoder` for 422 details). Verified `.gitignore` ignores `backend/.venv`, `backend/.pytest_cache`, `backend/app/__pycache__`, and `.env`. **Branch local; not pushed to GitHub.**
+  - Verified live Uvicorn (`GET /api/v1/health` HTTP `200`, `GET /docs` HTTP `200`, `GET /api/v1/openapi.json` HTTP `200`) and `pytest` (`9 passed, 1 non-blocking warning`) after final review fixes (`X-Request-ID` validation, `expose_headers=["X-Request-ID"]`, `jsonable_encoder` for 422 details). Verified `.gitignore` ignores `backend/.venv`, `backend/.pytest_cache`, `backend/app/__pycache__`, and `.env`. **Merged into `main` via PR #1 (`968acbd`).**
+- **Guide Task 2.5 (Frontend Foundation — Branch `feature/2.5-frontend-foundation`):**
+  - Synced local `main` via `--ff-only` to `968acbd` (PR #1 merge of Task 2.3 verified).
+  - Created `feature/2.5-frontend-foundation` and scaffolded React `19.3.1` + TypeScript `5.9.3` + Vite `8.4.5` + Tailwind CSS `4.3.5` + `shadcn/ui` (new-york style, 5 primitives: `button`, `card`, `badge`, `alert`, `skeleton`) + React Router `7.18.8` + TanStack Query `5.108.9` + Axios `1.22.0` + Lucide React `1.94.0` (`0 vulnerabilities`, zero peer conflicts).
+  - Implemented modular `frontend/src/` structure, mobile-first `AppShell` (hamburger drawer + desktop sidebar), live `BackendStatusCard` connected to `GET /api/v1/health` via `VITE_API_BASE_URL` (showing service/version/env/INR currency, simulator & safety flags, `X-Request-ID`, loading/offline/retry states), and 7 honest `"Planned – Not Yet Implemented"` placeholder routes (`/farmer`, `/smart-farm`, `/irrigation`, `/marketplace`, `/vendor`, `/buyer`, `/admin`) plus 404.
+  - Verified: `npm run typecheck` (`exit 0`), `npm run test` (`6 passed (6)` in Vitest), `npm run build` (`vite build` succeeded in `465ms`), live Vite HTTP `200`, live FastAPI HTTP `200` with CORS header `Access-Control-Allow-Origin: http://127.0.0.1:5173` and `Access-Control-Expose-Headers: X-Request-ID`, `.gitignore` blocking `frontend/node_modules`, `frontend/dist`, and `frontend/.env`, and manual browser checks completed by developer. **Branch committed locally; not pushed to GitHub.**
 
 ## Current
-- Task 2.3 committed locally on branch `feature/2.3-fastapi-foundation`. Stopped before Task 2.4.
+- Task 2.5 committed locally on `feature/2.5-frontend-foundation`. Stopped before Task 2.2 / 2.4 / 2.6.
 
 ## Next
-- Push `feature/2.3-fastapi-foundation` and merge to `main` via PR when approved.
-- **Guide Task 2.4:** SQLAlchemy + Alembic database connection setup (and **Task 2.2** Docker Desktop + PostGIS/Mosquitto when un-postponed).
+- Push `feature/2.5-frontend-foundation` and merge to `main` via PR when approved.
+- **Guide Task 2.4** (SQLAlchemy + Alembic), **Task 2.2** (Docker Desktop + PostGIS/Mosquitto), or **Task 2.6** (GitHub Actions CI).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -34,11 +39,11 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` pushed; `feature/2.3-fastapi-foundation` is local only, not pushed).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `968acbd` with Task 2.3 merged; `feature/2.5-frontend-foundation` is local only, not pushed).
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
 - **Python note (resolved for Task 2.3):** Actual installed Anaconda Python is `3.14.6` (Windows `py -0p` mislabels it as `3.13`). All checked backend and AI/ML packages publish Windows wheels for `3.14`.
 - **Minor path alignment note:** `docs/API_DOCUMENTATION.md` mentions `GET /health` while Task 2.3 implements `GET /api/v1/health` as requested.
 - **Test warning (non-blocking):** `starlette.testclient` logs a deprecation warning recommending `httpx2` instead of `httpx`.
-- Remaining open items (non-blocking for Task 2.4): `OQ-01` (target crops/region), `OQ-03` (ESP32-CAM in `P2`), `OQ-07` (minimal admin in MVP vs. Stage 8.1), `OQ-10` (Mosquitto credential sync in prod), `OQ-11` (AI worker deployment mode).
+- **Remaining open items (non-blocking for Task 2.6):** `OQ-01` (target crops/region), `OQ-03` (ESP32-CAM in `P2`), `OQ-07` (minimal admin in MVP vs. Stage 8.1), `OQ-10` (Mosquitto credential sync in prod), `OQ-11` (AI worker deployment mode).
