@@ -1,0 +1,13 @@
+# AgriSense Adaptive Farm — Backend Dependencies (Task 2.3 scope only)
+# PostgreSQL/SQLAlchemy/Alembic arrive in Task 2.4.
+# Auth (PyJWT, pwdlib[argon2]), MQTT, and AI packages arrive in their respective tasks.
+
+# Runtime
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# Testing
+pytest==9.2.0
+httpx==0.29.0

@@ -1,0 +1,60 @@
+"""Application settings loaded from environment variables and optional `.env`."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Repo root: backend/app/core/config.py -> parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_ENV_FILE = REPO_ROOT / ".env"
+
+
+class Settings(BaseSettings):
+    """Typed runtime configuration for AgriSense Adaptive Farm (Task 2.3 scope)."""
+
+    model_config = SettingsConfigDict(
+        env_file=DEFAULT_ENV_FILE,
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # Application
+    app_name: str = "AgriSense Adaptive Farm"
+    app_version: str = "0.1.0"
+    app_env: str = "development"
+    debug: bool = False
+    api_v1_prefix: str = "/api/v1"
+    default_currency: str = "INR"
+
+    # Security (never log or return secret_key in API responses)
+    secret_key: SecretStr = SecretStr("dev-only-insecure-placeholder-change-in-env")
+
+    # CORS — comma-separated list from ALLOWED_ORIGINS
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    # Smart Farm safety flags (OQ-04 provisional defaults — automation stays OFF)
+    iot_simulator_mode: bool = True
+    physical_pump_automation_enabled: bool = False
+    auto_irrigation_enabled: bool = False
+    min_tank_level_pct: int = Field(default=20, ge=0, le=100)
+    max_pump_duration_sec: int = Field(default=600, gt=0)
+    command_expiry_sec: int = Field(default=60, gt=0)
+    device_offline_timeout_sec: int = Field(default=180, gt=0)
+
+    # Marketplace flags (OQ-02 & OQ-06 approved defaults)
+    payment_mode: str = "cod_test"
+    regulated_inputs_enabled: bool = False
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """Parse comma-separated ALLOWED_ORIGINS into a clean list of origins."""
+        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached Settings instance so env parsing happens once per process."""
+    return Settings()
