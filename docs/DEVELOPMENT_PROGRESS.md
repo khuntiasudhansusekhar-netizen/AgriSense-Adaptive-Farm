@@ -29,23 +29,31 @@
   - Created [.github/workflows/ci.yml](../.github/workflows/ci.yml) with two parallel `ubuntu-latest` jobs (`backend` on Python `3.14`, `frontend` on Node.js `22`), `push`/`pull_request` triggers for `main`, `permissions: contents: read`, concurrency cancellation, and pip/npm caching.
   - Verified Linux (`manylinux`/`x86_64`) and Windows `cp314` wheel availability for all pinned backend dependencies (`fastapi==0.168.3`, `uvicorn==0.58.0`, `pydantic==2.14.4`, `pydantic-core==2.50.5`, `pydantic-settings==2.16.4`, `pytest==9.2.0`, `httpx==0.29.0`).
   - Local validation passed: YAML syntax/structure check via `pyyaml`, backend `pip check` (`No broken requirements found.`), `pytest` (`9 passed, 1 non-blocking warning`), frontend clean `npm ci` (`added 149 packages, 0 vulnerabilities`), `npm run typecheck` (`exit 0`), `npm run test` (`6 passed (6)`), and `npm run build` (`487ms`).
-  - **Remote execution pending:** Actual GitHub Actions runner execution will be verified after pushing `feature/2.6-github-actions-ci` and opening a PR.
+  - **Merged into `main` via PR #3 (`0eaaedd`).**
+- **Guide Task 2.4 (Database Foundation — Branch `feature/2.4-database-foundation`):**
+  - Pivoted to local **PostgreSQL** (`postgresql-x64-19` running on Windows port `5432`; Docker/WSL2 postponed). PostGIS deferred per **Option A** (nullable `latitude`/`longitude` `NUMERIC(9,6)` mixin for MVP).
+  - Installed Python `3.14`-compatible packages pinned in [requirements.txt](../backend/requirements.txt): `sqlalchemy==2.1.10`, `alembic==1.20.1`, `psycopg[binary]==3.3.10`.
+  - Added [base.py](../backend/app/database/base.py) (`Base` w/ naming conventions, `UUIDPrimaryKeyMixin`, `TimestampMixin`, `GeoCoordinatesMixin`), [session.py](../backend/app/database/session.py) (lazy engine, `get_db()`, `check_db_connection()`), [models/__init__.py](../backend/app/models/__init__.py), [alembic.ini](../backend/alembic.ini), [env.py](../backend/alembic/env.py), [0001_baseline.py](../backend/alembic/versions/0001_baseline.py) (`pgcrypto`), and `database_url` (`SecretStr`) in [config.py](../backend/app/core/config.py).
+  - Preserved `GET /api/v1/health` unchanged and added `GET /api/v1/health/db` (`200` connected / `503` unavailable, zero secrets leaked) in [health.py](../backend/app/api/v1/health.py). Confirmed both routes in `app.openapi()['paths']`.
+  - Added 6 CI-safe DB unit tests in [test_database.py](../backend/tests/test_database.py).
+  - Verified against live PostgreSQL (via gitignored root `.env`): `DB connected: True`, `alembic upgrade head` & `alembic current` → `0001_baseline (head)`, live `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), live `/api/v1/health/db` HTTP `200` (`database: "connected"`), `pip check` (`No broken requirements found.`), `pytest -q` (`15 passed, 1 non-blocking warning`), and `git diff --check` clean. **Frontend untouched.**
 
 ## Current
-- Task 2.6 committed locally on `feature/2.6-github-actions-ci` (pending GitHub push and PR CI verification).
+- Task 2.4 verified, committed, and pushed on `feature/2.4-database-foundation`. Pending Pull Request creation, GitHub Actions CI, and merge into `main`.
 
 ## Next
-- Open a PR for `feature/2.6-github-actions-ci` and verify live GitHub Actions execution on `ubuntu-latest`.
-- Next development tasks: **Guide Task 2.2** (Docker Desktop + PostGIS/Mosquitto) and **Guide Task 2.4** (SQLAlchemy + Alembic).
+- Create and merge PR for `feature/2.4-database-foundation` into `main` after required CI checks pass, then sync local `main`.
+- Next development task: **Guide Task 3.1** (Users, roles, and profiles tables).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
 - **`OQ-04` (Provisional defaults in `.env.example`):** `MIN_TANK_LEVEL_PCT=20`, `MAX_PUMP_DURATION_SEC=600`, `COMMAND_EXPIRY_SEC=60`, `DEVICE_OFFLINE_TIMEOUT_SEC=180`. **`PHYSICAL_PUMP_AUTOMATION_ENABLED=false`** and **`AUTO_IRRIGATION_ENABLED=false`** until hardware testing and safety validation pass.
-- **`OQ-05` (Approved):** Use PostgreSQL + PostGIS from day 1.
+- **`OQ-05` (Updated — Option A Approved):** Use local **PostgreSQL** (`postgresql-x64-19` currently running) + `pgcrypto` + nullable `latitude`/`longitude` `NUMERIC(9,6)` for MVP; defer PostGIS until geographic map search (`P2`) or Docker/cloud.
+- **Docker/WSL2 Postponed:** Prioritizing working application development against local PostgreSQL.
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `b727c18` with Tasks 2.3 and 2.5 merged; `feature/2.6-github-actions-ci` committed locally, pending push/PR verification).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `0eaaedd` with Tasks 2.3, 2.5, and 2.6 merged; `feature/2.4-database-foundation` pending PR/CI/merge).
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
