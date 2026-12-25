@@ -36,14 +36,20 @@
   - Added [base.py](../backend/app/database/base.py) (`Base` w/ naming conventions, `UUIDPrimaryKeyMixin`, `TimestampMixin`, `GeoCoordinatesMixin`), [session.py](../backend/app/database/session.py) (lazy engine, `get_db()`, `check_db_connection()`), [models/__init__.py](../backend/app/models/__init__.py), [alembic.ini](../backend/alembic.ini), [env.py](../backend/alembic/env.py), [0001_baseline.py](../backend/alembic/versions/0001_baseline.py) (`pgcrypto`), and `database_url` (`SecretStr`) in [config.py](../backend/app/core/config.py).
   - Preserved `GET /api/v1/health` unchanged and added `GET /api/v1/health/db` (`200` connected / `503` unavailable, zero secrets leaked) in [health.py](../backend/app/api/v1/health.py). Confirmed both routes in `app.openapi()['paths']`.
   - Added 6 CI-safe DB unit tests in [test_database.py](../backend/tests/test_database.py).
-  - Verified against live PostgreSQL (via gitignored root `.env`): `DB connected: True`, `alembic upgrade head` & `alembic current` → `0001_baseline (head)`, live `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), live `/api/v1/health/db` HTTP `200` (`database: "connected"`), `pip check` (`No broken requirements found.`), `pytest -q` (`15 passed, 1 non-blocking warning`), and `git diff --check` clean. **Frontend untouched.**
+  - Verified against live PostgreSQL (via gitignored root `.env`): `DB connected: True`, `alembic upgrade head` & `alembic current` → `0001_baseline (head)`, live `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), live `/api/v1/health/db` HTTP `200` (`database: "connected"`), `pip check` (`No broken requirements found.`), `pytest -q` (`15 passed, 1 non-blocking warning`), and `git diff --check` clean. **Frontend untouched. Merged into `main` via PR #4 (`830525c`).**
+- **Guide Task 3.1 (Users, Roles, and Profiles Tables — Branch `feature/3.1-users-roles-profiles`):**
+  - Created SQLAlchemy ORM models in [users.py](../backend/app/models/users.py) and [auth.py](../backend/app/models/auth.py), registered in [models/__init__.py](../backend/app/models/__init__.py) (zero duplicate DB infrastructure; reused `Base`, `UUIDPrimaryKeyMixin`, `TimestampMixin`, and Option A `GeoCoordinatesMixin`).
+  - Added 8 tables matching `DATABASE_DESIGN.md` Section 4.1: `users`, `roles`, `user_roles`, `refresh_tokens`, `farmer_profiles`, `vendor_profiles`, `buyer_profiles`, and `addresses` (with `CHECK`/`UNIQUE`/FK `CASCADE` & `RESTRICT` constraints, plus `passive_deletes="all"` fix on `Role.user_roles`).
+  - Generated, manually inspected, and applied incremental Alembic migration [0002_auth_users](../backend/alembic/versions/0002_auth_users_create_users_roles_profiles_and_auth_.py) (parent `0001_baseline`, idempotently seeds `admin`, `buyer`, `farmer`, `vendor` roles). Verified `upgrade head` → `downgrade 0001_baseline` → `upgrade head` → `0002_auth_users (head)`.
+  - Added [test_users_models.py](../backend/tests/test_users_models.py) (4 CI-safe metadata/migration tests + 5 live PostgreSQL tests using rolled-back transactions).
+  - Verified: `pytest -q` (`24 passed, 2 non-blocking warnings`), `pip check` (`No broken requirements found.`), `users count: 0` (zero leaked test rows), `roles count: 4`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **Frontend untouched.**
 
 ## Current
-- Task 2.4 verified, committed, and pushed on `feature/2.4-database-foundation`. Pending Pull Request creation, GitHub Actions CI, and merge into `main`.
+- Task 3.1 implemented, verified, committed, and pushed on `feature/3.1-users-roles-profiles` (pending PR review, CI, and merge into `main`).
 
 ## Next
-- Create and merge PR for `feature/2.4-database-foundation` into `main` after required CI checks pass, then sync local `main`.
-- Next development task: **Guide Task 3.1** (Users, roles, and profiles tables).
+- Open PR for `feature/3.1-users-roles-profiles`, verify GitHub Actions CI passes, and merge into `main`.
+- Next development task: **Guide Task 3.2** (Register API with Argon2 password hashing).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -53,7 +59,7 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `0eaaedd` with Tasks 2.3, 2.5, and 2.6 merged; `feature/2.4-database-foundation` pending PR/CI/merge).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `830525c` with Tasks 2.3, 2.4, 2.5, and 2.6 merged; `feature/3.1-users-roles-profiles` pending PR/CI/merge).
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
