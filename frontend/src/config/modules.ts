@@ -9,12 +9,15 @@ import {
   UserCheck,
 } from "lucide-react";
 
+import type { UserRoleName } from "@/types/auth";
+
 export interface PlatformModule {
   id: string;
   path: string;
   title: string;
   shortTitle: string;
   role: string;
+  allowedRoles?: readonly UserRoleName[];
   system: "Smart Farm" | "e-AgriMarket" | "Governance";
   phase: "P0 (MVP)" | "P1 (Next)";
   summary: string;
@@ -30,6 +33,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
     title: "Farmer Dashboard",
     shortTitle: "Farmer",
     role: "Farmer",
+    allowedRoles: ["farmer"],
     system: "Smart Farm",
     phase: "P0 (MVP)",
     summary: "Manage farms, plots, crop records, produce listings, and sales orders.",
@@ -47,6 +51,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
     title: "Smart Farm Monitoring",
     shortTitle: "Smart Farm",
     role: "Farmer",
+    allowedRoles: ["farmer"],
     system: "Smart Farm",
     phase: "P0 (MVP)",
     summary: "Live soil moisture, temperature, humidity, and tank water-level readings.",
@@ -64,6 +69,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
     title: "Irrigation Management",
     shortTitle: "Irrigation",
     role: "Farmer",
+    allowedRoles: ["farmer"],
     system: "Smart Farm",
     phase: "P0 (MVP)",
     summary: "Safety-guarded pump commands, acknowledgements, and emergency stop.",
@@ -97,6 +103,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
     title: "Vendor Dashboard",
     shortTitle: "Vendor",
     role: "Agricultural Vendor",
+    allowedRoles: ["vendor"],
     system: "e-AgriMarket",
     phase: "P0 (MVP)",
     summary: "Manage input listings, validated photos, stock levels, and orders.",
@@ -114,6 +121,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
     title: "Buyer Dashboard",
     shortTitle: "Buyer",
     role: "Buyer",
+    allowedRoles: ["buyer"],
     system: "e-AgriMarket",
     phase: "P0 (MVP)",
     summary: "Manage cart, delivery addresses, multi-seller orders, and tracking.",
@@ -130,6 +138,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
     title: "Admin Dashboard",
     shortTitle: "Admin",
     role: "Administrator",
+    allowedRoles: ["admin"],
     system: "Governance",
     phase: "P1 (Next)",
     summary: "Seller verification, listing moderation, disputes, and audit logs.",

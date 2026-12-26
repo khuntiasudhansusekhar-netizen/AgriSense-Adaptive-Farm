@@ -65,14 +65,23 @@
     - `GET /api/v1/users/me/addresses/{address_id}` (SQL owner filter + defense-in-depth `verify_resource_owner`; returns `404 RESOURCE_NOT_FOUND` for cross-user and admin lookups).
   - Added 13 tests in [test_rbac_ownership.py](../backend/tests/test_rbac_ownership.py) (6 CI-safe unit tests + 7 live PostgreSQL integration tests proving forged JWT `"roles": ["admin"]` rejection, immediate DB role revocation on unexpired JWT, multi-role matrix, User A/User B address isolation, default-address scoping, no automatic admin bypass, atomic rollback on commit failure, and real two-connection `SELECT ... FOR UPDATE` serialization + non-blocking cross-user behavior).
   - **Deferred documented endpoints (not part of Task 3.5 approval):** `PATCH /api/v1/users/me`, `POST /api/v1/users/me/roles`, `PATCH /api/v1/users/me/addresses/{address_id}`, `DELETE /api/v1/users/me/addresses/{address_id}`, `POST /api/v1/users/me/verifications`, `GET /api/v1/users/me/verifications`.
-  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`81 passed, 2 existing non-blocking warnings in 8.23s`), `alembic current` (`0002_auth_users (head)`), `users: 0`, `refresh_tokens: 0`, `addresses: 0`, `roles: 4`, OpenAPI includes all 9 routes, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **No new migration, no frontend changes, no existing auth endpoint changes. Uncommitted; awaiting review.**
+  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`81 passed, 2 existing non-blocking warnings in 8.23s`), `alembic current` (`0002_auth_users (head)`), `users: 0`, `refresh_tokens: 0`, `addresses: 0`, `roles: 4`, OpenAPI includes all 9 routes, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **Merged into `main` via PR #8 (`7c83fc2`).**
+- **Guide Task 3.4 (Frontend Registration & Login Integration — Branch `feature/3.4-frontend-auth`, uncommitted):**
+  - Implemented strict **Option A (in-memory only)** token storage in [tokenStore.ts](../frontend/src/services/tokenStore.ts) (`localStorage`/`sessionStorage` never used; browser reload requires signing in again) with `sessionGeneration` guard against in-flight refreshes racing with logout.
+  - Added **zero-new-dependency** controlled React forms + validation helpers in [authValidation.ts](../frontend/src/lib/authValidation.ts) (matching backend Pydantic rules; `sanitizeRedirectPath` blocks open redirects; `admin` never offered for self-registration).
+  - Added [input.tsx](../frontend/src/components/ui/input.tsx), [label.tsx](../frontend/src/components/ui/label.tsx), `success` variant in [alert.tsx](../frontend/src/components/ui/alert.tsx), `CardFooter` in [card.tsx](../frontend/src/components/ui/card.tsx), [auth.ts](../frontend/src/types/auth.ts), and [authService.ts](../frontend/src/services/authService.ts).
+  - Updated [apiClient.ts](../frontend/src/services/apiClient.ts) with Bearer request interceptor and **single-flight `401` refresh-and-retry** response interceptor (skips `/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/logout`; shares one in-flight refresh promise across simultaneous `401`s to prevent replay revocation; clears session on refresh failure).
+  - Added [AuthContext.tsx](../frontend/src/context/AuthContext.tsx) (`AuthProvider` + `useAuth()`, always fetches authoritative live roles from `GET /api/v1/users/me`, clears TanStack Query cache on login/logout/session expiry), [ProtectedRoute.tsx](../frontend/src/components/auth/ProtectedRoute.tsx), [LoginPage.tsx](../frontend/src/pages/LoginPage.tsx), [RegisterPage.tsx](../frontend/src/pages/RegisterPage.tsx), and [ProfilePage.tsx](../frontend/src/pages/ProfilePage.tsx).
+  - Updated [modules.ts](../frontend/src/config/modules.ts), [RootLayout.tsx](../frontend/src/layouts/RootLayout.tsx), [router.tsx](../frontend/src/routes/router.tsx), and [AppShell.tsx](../frontend/src/components/layout/AppShell.tsx) for public `/marketplace`, `/login`, `/register`, protected `/profile`, role-gated module routes, role-aware sidebar/header navigation, and Sign Out button.
+  - Updated [App.test.tsx](../frontend/src/test/App.test.tsx) (1 test adjusted for protected role routes while keeping all 6 tests) and added 15 tests in [Auth.test.tsx](../frontend/src/test/Auth.test.tsx) (including post-review hardening tests for `AxiosHeaders` single-entry retry, pathname-only auth-exempt matching, `sessionGeneration` refresh-after-logout fencing, phone normalization, safe `422` field details, failed `/users/me` cleanup, `state.from` restore, and mounted session-expiry redirect).
+  - Verified: `npm run typecheck` (`exit 0`), `npm run test` (`2 passed (2)`, `21 passed (21)` in `3.85s`, zero warnings), `npm run build` (`448ms`), security grep clean (zero `localStorage`/`sessionStorage`/`console.log` calls in `frontend/src` outside comment), and live FastAPI + PostgreSQL CORS/register/login/`/users/me`/refresh/logout smoke check passed (`db_clean users: 0, refresh_tokens: 0`). **No backend, `.env`, package, or migration changes. Uncommitted; awaiting review.**
 
 ## Current
-- Task 3.5 implemented and verified locally on `feature/3.5-rbac-ownership-guards` (uncommitted; awaiting review before commit/PR).
+- Task 3.4 implemented and verified locally on `feature/3.4-frontend-auth` (uncommitted; awaiting review before commit/PR).
 
 ## Next
-- Review and approve committing/pushing `feature/3.5-rbac-ownership-guards` and opening a PR against `main`.
-- Next development task: **Guide Task 3.4** (Register and login React screens) or Stage 4 (Farmer/Farm management APIs).
+- Review and approve committing/pushing `feature/3.4-frontend-auth` and opening a PR against `main`.
+- Next development task: **Stage 4 — Guide Task 4.1** (Farmer dashboard and farm/plot APIs).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -82,7 +91,8 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `eecff5c` with Tasks 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, and 3.3 merged; `feature/3.5-rbac-ownership-guards` uncommitted locally).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `7c83fc2` with Tasks 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3, and 3.5 merged; `feature/3.4-frontend-auth` uncommitted locally).
+- **Task 3.4 Frontend Auth Decisions (Approved):** Option A strict **in-memory only** token storage (no `localStorage`/`sessionStorage`; reload requires signing in again) and **zero new npm dependencies** (controlled React forms + shared validation helpers).
 - **Task 3.5 Authorization Policy (Approved):** DB-backed `require_roles(...)` / `require_admin` (never trust JWT `roles` claim), `verify_resource_owner(..., allow_admin=False)` default (no automatic admin bypass), and HTTP `404 RESOURCE_NOT_FOUND` for cross-user resource lookups.
 
 ## Known Issues / Prerequisites Before Next Tasks
