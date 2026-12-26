@@ -22,10 +22,11 @@ export interface ApiErrorEnvelope {
   };
 }
 
-/** Normalized client error preserving backend code and X-Request-ID. */
+/** Normalized client error preserving backend code, safe details, and X-Request-ID. */
 export interface ApiClientError extends Error {
   status?: number;
   code: string;
+  details?: string[];
   requestId?: string;
 }
 

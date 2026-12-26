@@ -97,20 +97,23 @@ describe("AgriSense Frontend Foundation (Task 2.5)", () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it("renders honest placeholder pages for all future module routes", async () => {
+  it("renders public marketplace placeholder and protects role module routes", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue(MOCK_AXIOS_RESPONSE);
+
+    const { unmount: unmountMarket } = renderRoute("/marketplace");
+    expect(screen.getByText("Planned – Not Yet Implemented")).toBeInTheDocument();
+    unmountMarket();
 
     for (const path of [
       "/farmer",
       "/smart-farm",
       "/irrigation",
-      "/marketplace",
       "/vendor",
       "/buyer",
       "/admin",
     ]) {
       const { unmount } = renderRoute(path);
-      expect(screen.getByText("Planned – Not Yet Implemented")).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Sign In" })).toBeInTheDocument();
       unmount();
     }
   });

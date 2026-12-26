@@ -1,10 +1,20 @@
 import { useState, type ReactNode } from "react";
-import { NavLink, Link } from "react-router-dom";
-import { Home, Menu, Sprout, X } from "lucide-react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import {
+  Home,
+  LogIn,
+  LogOut,
+  Menu,
+  Sprout,
+  UserCircle2,
+  UserPlus,
+  X,
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PLATFORM_MODULES } from "@/config/modules";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -20,6 +30,14 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   );
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+  const { isAuthenticated, hasAnyRole } = useAuth();
+
+  const visibleModules = PLATFORM_MODULES.filter((mod) => {
+    if (!mod.allowedRoles) return true;
+    if (!isAuthenticated) return false;
+    return hasAnyRole(mod.allowedRoles);
+  });
+
   return (
     <nav aria-label="Primary navigation" className="flex flex-col gap-1">
       <NavLink to="/" end className={navLinkClass} onClick={onNavigate}>
@@ -27,10 +45,17 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
         <span>Overview</span>
       </NavLink>
 
+      {isAuthenticated && (
+        <NavLink to="/profile" className={navLinkClass} onClick={onNavigate}>
+          <UserCircle2 className="size-4 shrink-0" aria-hidden="true" />
+          <span>My Profile</span>
+        </NavLink>
+      )}
+
       <div className="mt-4 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        Planned Modules
+        {isAuthenticated ? "Your Modules" : "Public Modules"}
       </div>
-      {PLATFORM_MODULES.map((mod) => {
+      {visibleModules.map((mod) => {
         const Icon = mod.icon;
         return (
           <NavLink
@@ -44,13 +69,37 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         );
       })}
+
+      {!isAuthenticated && (
+        <>
+          <div className="mt-4 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Account
+          </div>
+          <NavLink to="/login" className={navLinkClass} onClick={onNavigate}>
+            <LogIn className="size-4 shrink-0" aria-hidden="true" />
+            <span>Sign In</span>
+          </NavLink>
+          <NavLink to="/register" className={navLinkClass} onClick={onNavigate}>
+            <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+            <span>Create Account</span>
+          </NavLink>
+        </>
+      )}
     </nav>
   );
 }
 
-/** Mobile-first application shell with hamburger drawer and desktop sidebar. */
+/** Mobile-first application shell with hamburger drawer, desktop sidebar, and auth controls. */
 export function AppShell({ children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { isAuthenticated, user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    setDrawerOpen(false);
+    await logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -62,7 +111,7 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               variant="outline"
               size="icon"
-              className="lg:hidden shrink-0"
+              className="shrink-0 lg:hidden"
               aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen((prev) => !prev)}
@@ -85,9 +134,40 @@ export function AppShell({ children }: AppShellProps) {
             </Link>
           </div>
 
-          <Badge variant="warning" className="shrink-0 whitespace-nowrap">
-            Foundation v0.1
-          </Badge>
+          <div className="flex shrink-0 items-center gap-2">
+            {isAuthenticated && user ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="hidden items-center gap-2 rounded-md border border-border bg-muted/50 px-2.5 py-1.5 text-xs font-medium hover:bg-secondary sm:flex"
+                >
+                  <UserCircle2 className="size-4 text-primary" aria-hidden="true" />
+                  <span className="max-w-32 truncate">{user.full_name}</span>
+                  <Badge variant="secondary" className="capitalize">
+                    {user.roles.join(", ")}
+                  </Badge>
+                </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                >
+                  <LogOut className="size-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/login">Sign In</Link>
+                </Button>
+                <Button asChild size="sm" className="hidden sm:inline-flex">
+                  <Link to="/register">Register</Link>
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -121,6 +201,23 @@ export function AppShell({ children }: AppShellProps) {
             <div className="flex-1 overflow-y-auto">
               <NavItems onNavigate={() => setDrawerOpen(false)} />
             </div>
+            {isAuthenticated && user && (
+              <div className="mt-4 border-t border-border pt-3">
+                <div className="mb-2 truncate text-xs font-medium text-muted-foreground">
+                  Signed in as {user.full_name}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={handleLogout}
+                >
+                  <LogOut className="size-3.5" aria-hidden="true" />
+                  Sign Out
+                </Button>
+              </div>
+            )}
           </aside>
         </div>
       )}
@@ -139,8 +236,8 @@ export function AppShell({ children }: AppShellProps) {
       {/* Footer */}
       <footer className="mt-auto border-t border-border bg-card">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>AgriSense Adaptive Farm — Smart Farm &amp; e-AgriMarket (Foundation)</span>
-          <span>Task 2.5 Frontend Shell • INR (₹) • Simulator-First Safety Mode</span>
+          <span>AgriSense Adaptive Farm — Smart Farm &amp; e-AgriMarket</span>
+          <span>INR (₹) • Simulator-First Safety Mode • In-Memory Auth</span>
         </div>
       </footer>
     </div>
