@@ -48,14 +48,21 @@
   - Created [security.py](../backend/app/core/security.py) (`PasswordHash.recommended()` / Argon2id `hash_password` & `verify_password`) and modular auth package (`backend/app/modules/auth/`: [schemas.py](../backend/app/modules/auth/schemas.py), [service.py](../backend/app/modules/auth/service.py), [router.py](../backend/app/modules/auth/router.py)), mounted in [router.py](../backend/app/api/v1/router.py) as **`POST /api/v1/auth/register`** (`201 Created`).
   - Enforced: min `8` / max `128` password policy, `EmailStr` validation + lowercasing + whitespace-to-`None`, pre-length phone space/hyphen normalization, email-or-phone requirement, allowed self-register roles (`farmer`/`vendor`/`buyer`; `admin` rejected with HTTP `422` on both schema and service layers), atomic creation of user + roles + role profile(s) (`vendor_business_name` required for `vendor`, non-blank), `IntegrityError` constraint-specific mapping (`uq_users_email` / `uq_users_phone` → HTTP `409`; unexpected integrity errors re-raised after rollback), and recursive redaction of password/secret/token values in HTTP `422` validation error details in [main.py](../backend/app/main.py).
   - Added 27 tests in [test_auth_register.py](../backend/tests/test_auth_register.py) (22 CI-safe unit tests + 5 rolled-back live PostgreSQL integration tests, covering boundary lengths `7`/`8`/`128`/`129`, whitespace email/business name, formatted phone, oversized/integer password `422` redaction, unexpected `IntegrityError` re-raise, phone-only live signup, and zero-orphan duplicate verification).
-  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`51 passed, 2 non-blocking warnings in 2.67s`), `users count: 0`, `roles count: 4`, OpenAPI paths `['/api/v1/auth/register', '/api/v1/health', '/api/v1/health/db']`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **No new migration, no frontend changes, not pushed or merged.**
+  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`51 passed, 2 non-blocking warnings in 2.67s`), `users count: 0`, `roles count: 4`, OpenAPI paths `['/api/v1/auth/register', '/api/v1/health', '/api/v1/health/db']`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **No new migration, no frontend changes. Merged into `main` via PR #6 (`d838588`).**
+- **Guide Task 3.3 (Login, JWT Access Tokens, Refresh Rotation & Logout — Branch `feature/3.3-login-refresh-logout`, committed locally):**
+  - Added `PyJWT==2.15.1` (Python `3.14` pure-Python wheel) pinned in [requirements.txt](../backend/requirements.txt).
+  - Configured `jwt_algorithm` (`HS256` only), `jwt_access_token_expire_minutes` (`30`), `jwt_refresh_token_expire_days` (`7`), and staging/production placeholder/weak `SECRET_KEY` rejection in [config.py](../backend/app/core/config.py).
+  - Updated [security.py](../backend/app/core/security.py) (safe `verify_password()` handling `UnknownHashError`, dummy Argon2id timing equalizer, `secrets.token_urlsafe(48)` refresh generator, SHA-256 `hash_token()`, strict HS256 `create_access_token()` & `decode_access_token()` checking `sub`/`roles`/`iat`/`exp`/`type=="access"`).
+  - Added [dependencies.py](../backend/app/modules/auth/dependencies.py) (`get_current_user()` Bearer access-token dependency), `AuthDomainError` handler in [main.py](../backend/app/main.py) (domain error codes on login/refresh/logout while preserving Task 3.2 `POST /api/v1/auth/register` **`HTTP_409`** contract unchanged!), and **`POST /api/v1/auth/login`**, **`POST /api/v1/auth/refresh`** (`SELECT ... FOR UPDATE`, atomic rotation, replay revokes **all** active sessions of that user & commits before returning `401 REFRESH_TOKEN_REUSE_DETECTED`), and **`POST /api/v1/auth/logout`** (ownership-checked revocation).
+  - Added 17 tests in [test_auth_login.py](../backend/tests/test_auth_login.py) (9 CI-safe unit tests + 8 rolled-back live PostgreSQL integration tests, including inactive-user refresh `USER_INACTIVE`, expired access token logout `ACCESS_TOKEN_EXPIRED`, and repeated logout `REFRESH_TOKEN_REVOKED`).
+  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`68 passed, 2 existing non-blocking warnings in 5.04s`), `alembic current` (`0002_auth_users (head)`), `users count: 0`, `refresh_tokens count: 0`, `roles count: 4`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and zero `.env`/frontend/migration/`test_auth_register.py` changes. **Committed locally; not pushed or merged.**
 
 ## Current
-- Task 3.2 committed locally on `feature/3.2-register-api` (pending push/PR review).
+- Task 3.3 committed locally on `feature/3.3-login-refresh-logout` (pending push/PR review).
 
 ## Next
-- Push `feature/3.2-register-api` and open a PR against `main` when approved.
-- Next development task: **Guide Task 3.3** (Login, refresh token rotation, and logout API).
+- Push `feature/3.3-login-refresh-logout` and open a PR against `main` when approved.
+- Next development task: **Guide Task 3.4** (Register and login React screens) or **Task 3.5** (Role and ownership checks).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -65,11 +72,12 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `7c7c271` with Tasks 2.3, 2.4, 2.5, 2.6, and 3.1 merged; `feature/3.2-register-api` committed locally, not pushed).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `d838588` with Tasks 2.3, 2.4, 2.5, 2.6, 3.1, and 3.2 merged; `feature/3.3-login-refresh-logout` committed locally, not pushed).
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
 - **Python note (resolved for Task 2.3):** Actual installed Anaconda Python is `3.14.6` (Windows `py -0p` mislabels it as `3.13`). All checked backend and AI/ML packages publish Windows wheels for `3.14`.
 - **Minor path alignment note:** `docs/API_DOCUMENTATION.md` mentions `GET /health` while Task 2.3 implements `GET /api/v1/health` as requested.
-- **Test warning (non-blocking):** `starlette.testclient` logs a deprecation warning recommending `httpx2` instead of `httpx`.
+- **Concurrent multi-tab refresh limitation (Task 3.3):** Simultaneous refreshes of the exact same token serialize via `SELECT ... FOR UPDATE`; the second request sees `revoked_at IS NOT NULL`, revokes all active sessions for that user, and returns `401 REFRESH_TOKEN_REUSE_DETECTED`. Replay protection is secure; friendlier multi-tab handling requires a future `family_id`/`revoked_reason` enhancement.
+- **Test warnings (non-blocking, unchanged):** `starlette.testclient` `httpx2` deprecation warning and Alembic `Config("alembic.ini")` `path_separator` warning.
 - **Remaining open items (non-blocking for Task 2.6):** `OQ-01` (target crops/region), `OQ-03` (ESP32-CAM in `P2`), `OQ-07` (minimal admin in MVP vs. Stage 8.1), `OQ-10` (Mosquitto credential sync in prod), `OQ-11` (AI worker deployment mode).

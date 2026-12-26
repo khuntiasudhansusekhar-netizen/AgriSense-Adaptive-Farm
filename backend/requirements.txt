@@ -1,5 +1,5 @@
-# AgriSense Adaptive Farm — Backend Dependencies (Task 2.3 + Task 2.4 + Task 3.2 scope)
-# PyJWT, MQTT, and AI packages arrive in their respective tasks.
+# AgriSense Adaptive Farm — Backend Dependencies (Task 2.3 + 2.4 + 3.2 + 3.3 scope)
+# MQTT and AI packages arrive in their respective tasks.
 
 # Runtime
 fastapi==0.168.3
@@ -8,6 +8,7 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 email-validator==2.4.0
 pwdlib[argon2]==0.4.2
+PyJWT==2.15.1
 sqlalchemy==2.1.10
 alembic==1.20.1
 psycopg[binary]==3.3.10

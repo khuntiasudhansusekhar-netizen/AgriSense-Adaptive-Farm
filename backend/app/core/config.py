@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Repo root: backend/app/core/config.py -> parents[3]
@@ -31,6 +31,9 @@ class Settings(BaseSettings):
 
     # Security (never log or return secret_key in API responses)
     secret_key: SecretStr = SecretStr("dev-only-insecure-placeholder-change-in-env")
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = Field(default=30, ge=1, le=120)
+    jwt_refresh_token_expire_days: int = Field(default=7, ge=1, le=90)
 
     # Database — PostgreSQL 18 (real credentials ONLY in gitignored `.env`)
     database_url: SecretStr = SecretStr(
@@ -60,6 +63,26 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         """Parse comma-separated ALLOWED_ORIGINS into a clean list of origins."""
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def validate_security_settings(self) -> "Settings":
+        """Reject unsupported JWT algorithms and weak/placeholder secrets in staging/prod."""
+        if self.jwt_algorithm != "HS256":
+            raise ValueError("Only HS256 JWT algorithm is currently approved.")
+
+        if self.app_env.strip().lower() in {"staging", "production"}:
+            secret = self.secret_key.get_secret_value().strip()
+            lowered = secret.lower()
+            if (
+                len(secret) < 32
+                or lowered.startswith("dev-only-")
+                or lowered.startswith("change_me")
+            ):
+                raise ValueError(
+                    "SECRET_KEY must be a strong non-placeholder secret (at least 32 characters) "
+                    "in staging and production environments."
+                )
+        return self
 
 
 @lru_cache(maxsize=1)
