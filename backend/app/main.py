@@ -14,6 +14,41 @@ from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 
 _SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_SENSITIVE_FIELD_KEYWORDS = ("password", "secret", "token")
+
+
+def _is_sensitive_key(key: object) -> bool:
+    text = str(key).lower()
+    return any(word in text for word in _SENSITIVE_FIELD_KEYWORDS)
+
+
+def _redact_sensitive_values(value: object) -> object:
+    """Recursively redact sensitive fields (e.g., passwords) from error payloads."""
+    if isinstance(value, dict):
+        return {
+            k: ("[REDACTED]" if _is_sensitive_key(k) else _redact_sensitive_values(v))
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_sensitive_values(item) for item in value]
+    return value
+
+
+def _sanitize_validation_errors(errors: list) -> list:
+    """Ensure Pydantic 422 details never echo passwords or secrets."""
+    sanitized: list = []
+    for err in errors:
+        item = dict(err)
+        loc = item.get("loc", ())
+        if any(_is_sensitive_key(part) for part in loc):
+            if "input" in item:
+                item["input"] = "[REDACTED]"
+        elif "input" in item:
+            item["input"] = _redact_sensitive_values(item["input"])
+        if "ctx" in item:
+            item["ctx"] = _redact_sensitive_values(item["ctx"])
+        sanitized.append(item)
+    return sanitized
 
 
 def _resolve_request_id(header_value: str | None) -> str:
@@ -94,7 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             code="VALIDATION_ERROR",
             message="Invalid request input.",
             request_id=request_id,
-            details=jsonable_encoder(exc.errors()),
+            details=jsonable_encoder(_sanitize_validation_errors(list(exc.errors()))),
         )
 
     @application.exception_handler(Exception)
