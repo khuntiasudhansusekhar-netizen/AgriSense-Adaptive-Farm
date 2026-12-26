@@ -1,9 +1,8 @@
-import { Link } from "react-router-dom";
-import { ArrowLeft, Construction } from "lucide-react";
+import { Construction } from "lucide-react";
 
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -19,34 +18,20 @@ interface ModulePlaceholderPageProps {
 
 /** Honest placeholder route for future modules not yet implemented. */
 export function ModulePlaceholderPage({ module }: ModulePlaceholderPageProps) {
-  const Icon = module.icon;
-
   return (
     <div className="space-y-5">
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link to="/">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to Overview
-        </Link>
-      </Button>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Icon className="size-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-              {module.title}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{module.summary}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Badge variant="secondary">{module.system}</Badge>
-          <Badge variant="outline">{module.phase}</Badge>
-        </div>
-      </div>
+      <PageHeader
+        title={module.title}
+        description={module.summary}
+        icon={module.icon}
+        backLink={{ to: "/", label: "Back to Overview" }}
+        badges={
+          <>
+            <Badge variant="secondary">{module.system}</Badge>
+            <Badge variant="outline">{module.phase}</Badge>
+          </>
+        }
+      />
 
       <Alert variant="warning">
         <div className="flex items-start gap-2.5">

@@ -13,8 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FormField, getFormFieldDescribedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import {
   resolveDefaultRouteForRoles,
@@ -137,8 +137,11 @@ export function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="login-identifier">Email or Phone Number</Label>
+            <FormField
+              htmlFor="login-identifier"
+              label="Email or Phone Number"
+              error={fieldErrors.identifier}
+            >
               <Input
                 id="login-identifier"
                 name="identifier"
@@ -148,20 +151,18 @@ export function LoginPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 aria-invalid={Boolean(fieldErrors.identifier)}
-                aria-describedby={
-                  fieldErrors.identifier ? "login-identifier-error" : undefined
-                }
+                aria-describedby={getFormFieldDescribedBy("login-identifier", {
+                  error: fieldErrors.identifier,
+                })}
                 disabled={submitting}
               />
-              {fieldErrors.identifier && (
-                <p id="login-identifier-error" className="text-xs text-destructive">
-                  {fieldErrors.identifier}
-                </p>
-              )}
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="login-password">Password</Label>
+            <FormField
+              htmlFor="login-password"
+              label="Password"
+              error={fieldErrors.password}
+            >
               <div className="relative">
                 <Input
                   id="login-password"
@@ -172,9 +173,9 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={
-                    fieldErrors.password ? "login-password-error" : undefined
-                  }
+                  aria-describedby={getFormFieldDescribedBy("login-password", {
+                    error: fieldErrors.password,
+                  })}
                   disabled={submitting}
                   className="pr-10"
                 />
@@ -191,12 +192,7 @@ export function LoginPage() {
                   )}
                 </button>
               </div>
-              {fieldErrors.password && (
-                <p id="login-password-error" className="text-xs text-destructive">
-                  {fieldErrors.password}
-                </p>
-              )}
-            </div>
+            </FormField>
 
             <Button type="submit" className="w-full" disabled={submitting}>
               <LogIn className="size-4" aria-hidden="true" />

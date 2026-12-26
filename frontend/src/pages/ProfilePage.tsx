@@ -1,6 +1,8 @@
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, LogOut, ShieldCheck, UserCircle2 } from "lucide-react";
 
+import { PageHeader } from "@/components/layout/PageHeader";
+import { EmptyState } from "@/components/status/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +12,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { PLATFORM_MODULES } from "@/config/modules";
 import { useAuth } from "@/context/AuthContext";
 
@@ -22,6 +32,9 @@ export function ProfilePage() {
   const accessibleModules = PLATFORM_MODULES.filter(
     (mod) => !mod.allowedRoles || hasAnyRole(mod.allowedRoles),
   );
+  const hasRoleProfile = Boolean(
+    user.farmer_profile || user.vendor_profile || user.buyer_profile,
+  );
 
   async function handleLogout() {
     await logout();
@@ -31,33 +44,36 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <UserCircle2 className="size-5 text-primary" aria-hidden="true" />
-              <CardTitle className="text-2xl">{user.full_name}</CardTitle>
-            </div>
-            <CardDescription>
-              Authoritative account profile loaded from{" "}
-              <code className="font-mono text-xs">GET /api/v1/users/me</code>.
-            </CardDescription>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {user.roles.map((role) => (
-                <Badge key={role} variant="default" className="capitalize">
-                  <ShieldCheck className="size-3" aria-hidden="true" />
-                  {role}
+        <CardHeader>
+          <PageHeader
+            title={user.full_name}
+            icon={UserCircle2}
+            description={
+              <>
+                Authoritative account profile loaded from{" "}
+                <code className="font-mono text-xs">GET /api/v1/users/me</code>.
+              </>
+            }
+            badges={
+              <>
+                {user.roles.map((role) => (
+                  <Badge key={role} variant="default" className="capitalize">
+                    <ShieldCheck className="size-3" aria-hidden="true" />
+                    {role}
+                  </Badge>
+                ))}
+                <Badge variant={user.is_active ? "success" : "destructive"}>
+                  {user.is_active ? "Active" : "Inactive"}
                 </Badge>
-              ))}
-              <Badge variant={user.is_active ? "success" : "destructive"}>
-                {user.is_active ? "Active" : "Inactive"}
-              </Badge>
-            </div>
-          </div>
-
-          <Button variant="outline" onClick={handleLogout} className="w-fit">
-            <LogOut className="size-4" aria-hidden="true" />
-            Sign Out
-          </Button>
+              </>
+            }
+            actions={
+              <Button variant="outline" onClick={handleLogout} size="sm">
+                <LogOut className="size-4" aria-hidden="true" />
+                Sign Out
+              </Button>
+            }
+          />
         </CardHeader>
 
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,7 +114,7 @@ export function ProfilePage() {
         </CardContent>
       </Card>
 
-      {(user.farmer_profile || user.vendor_profile || user.buyer_profile) && (
+      {hasRoleProfile ? (
         <div className="grid gap-4 md:grid-cols-3">
           {user.farmer_profile && (
             <Card>
@@ -106,9 +122,7 @@ export function ProfilePage() {
                 <CardTitle className="text-base">Farmer Profile</CardTitle>
               </CardHeader>
               <CardContent className="space-y-1 text-sm text-muted-foreground">
-                <div>
-                  District: {user.farmer_profile.district ?? "Not set"}
-                </div>
+                <div>District: {user.farmer_profile.district ?? "Not set"}</div>
                 <div>State: {user.farmer_profile.state ?? "Not set"}</div>
                 <div>
                   Experience:{" "}
@@ -153,6 +167,13 @@ export function ProfilePage() {
             </Card>
           )}
         </div>
+      ) : (
+        <EmptyState
+          icon={UserCircle2}
+          title="No role profile summary available"
+          description="Your account currently has no farmer, vendor, or buyer profile record."
+          action={{ label: "Browse Marketplace", to: "/marketplace", variant: "outline" }}
+        />
       )}
 
       <Card>
@@ -162,15 +183,38 @@ export function ProfilePage() {
             Navigation reflects your live database roles; backend checks remain authoritative.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {accessibleModules.map((mod) => (
-            <Button key={mod.id} asChild variant="outline" size="sm">
-              <Link to={mod.path}>
-                {mod.title}
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Link>
-            </Button>
-          ))}
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Module</TableHead>
+                <TableHead>System</TableHead>
+                <TableHead>Phase</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {accessibleModules.map((mod) => (
+                <TableRow key={mod.id}>
+                  <TableCell className="font-medium">{mod.title}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{mod.system}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{mod.phase}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={mod.path}>
+                        Open
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
