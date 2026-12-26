@@ -1,9 +1,33 @@
 """Central ORM model registry imported by Alembic `env.py`.
 
-Domain models will be imported here incrementally starting in Task 3.1
-(users, roles, profiles, addresses), followed by farms, market, and IoT modules.
+Domain models are imported here incrementally per stage so Alembic autogenerate
+discovers every registered table cleanly.
 """
 
 from app.database.base import Base
+from app.models.auth import RefreshToken
+from app.models.users import (
+    DEFAULT_ROLES,
+    VENDOR_VERIFICATION_STATUSES,
+    Address,
+    BuyerProfile,
+    FarmerProfile,
+    Role,
+    User,
+    UserRole,
+    VendorProfile,
+)
 
-__all__ = ["Base"]
+__all__ = [
+    "Base",
+    "DEFAULT_ROLES",
+    "VENDOR_VERIFICATION_STATUSES",
+    "User",
+    "Role",
+    "UserRole",
+    "RefreshToken",
+    "FarmerProfile",
+    "VendorProfile",
+    "BuyerProfile",
+    "Address",
+]
