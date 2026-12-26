@@ -55,14 +55,24 @@
   - Updated [security.py](../backend/app/core/security.py) (safe `verify_password()` handling `UnknownHashError`, dummy Argon2id timing equalizer, `secrets.token_urlsafe(48)` refresh generator, SHA-256 `hash_token()`, strict HS256 `create_access_token()` & `decode_access_token()` checking `sub`/`roles`/`iat`/`exp`/`type=="access"`).
   - Added [dependencies.py](../backend/app/modules/auth/dependencies.py) (`get_current_user()` Bearer access-token dependency), `AuthDomainError` handler in [main.py](../backend/app/main.py) (domain error codes on login/refresh/logout while preserving Task 3.2 `POST /api/v1/auth/register` **`HTTP_409`** contract unchanged!), and **`POST /api/v1/auth/login`**, **`POST /api/v1/auth/refresh`** (`SELECT ... FOR UPDATE`, atomic rotation, replay revokes **all** active sessions of that user & commits before returning `401 REFRESH_TOKEN_REUSE_DETECTED`), and **`POST /api/v1/auth/logout`** (ownership-checked revocation).
   - Added 17 tests in [test_auth_login.py](../backend/tests/test_auth_login.py) (9 CI-safe unit tests + 8 rolled-back live PostgreSQL integration tests, including inactive-user refresh `USER_INACTIVE`, expired access token logout `ACCESS_TOKEN_EXPIRED`, and repeated logout `REFRESH_TOKEN_REVOKED`).
-  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`68 passed, 2 existing non-blocking warnings in 5.04s`), `alembic current` (`0002_auth_users (head)`), `users count: 0`, `refresh_tokens count: 0`, `roles count: 4`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and zero `.env`/frontend/migration/`test_auth_register.py` changes. **Committed locally; not pushed or merged.**
+  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`68 passed, 2 existing non-blocking warnings in 5.04s`), `alembic current` (`0002_auth_users (head)`), `users count: 0`, `refresh_tokens count: 0`, `roles count: 4`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and zero `.env`/frontend/migration/`test_auth_register.py` changes. **Merged into `main` via PR #7 (`eecff5c`).**
+- **Guide Task 3.5 (RBAC & Ownership Authorization Guards — Branch `feature/3.5-rbac-ownership-guards`, uncommitted):**
+  - Added reusable database-backed authorization helpers in [authorization.py](../backend/app/modules/auth/authorization.py): `get_current_user_roles()` (queries `user_roles JOIN roles` on every request; never trusts JWT `roles` claim), `require_roles(*allowed_roles)` (default-deny, raises `ValueError` if empty), `require_admin`, `verify_resource_owner(..., allow_admin=False, not_found_on_mismatch=True)` (HTTP `404 RESOURCE_NOT_FOUND` by default, no automatic admin bypass), `ForbiddenError` (`403`), and `ResourceNotFoundError` (`404`).
+  - Added self-service user module (`backend/app/modules/users/`: [__init__.py](../backend/app/modules/users/__init__.py), [schemas.py](../backend/app/modules/users/schemas.py), [service.py](../backend/app/modules/users/service.py), [router.py](../backend/app/modules/users/router.py)) and mounted it in [router.py](../backend/app/api/v1/router.py):
+    - `GET /api/v1/users/me` (live DB roles + matching role profile summaries; no password/hash fields).
+    - `GET /api/v1/users/me/addresses` (scoped strictly to `current_user.id`).
+    - `POST /api/v1/users/me/addresses` (`201 Created`; locks owning `users` row with `SELECT ... FOR UPDATE` and atomically clears prior `is_default=True` for `current_user.id` only so concurrent default creations serialize per user without blocking other users).
+    - `GET /api/v1/users/me/addresses/{address_id}` (SQL owner filter + defense-in-depth `verify_resource_owner`; returns `404 RESOURCE_NOT_FOUND` for cross-user and admin lookups).
+  - Added 13 tests in [test_rbac_ownership.py](../backend/tests/test_rbac_ownership.py) (6 CI-safe unit tests + 7 live PostgreSQL integration tests proving forged JWT `"roles": ["admin"]` rejection, immediate DB role revocation on unexpired JWT, multi-role matrix, User A/User B address isolation, default-address scoping, no automatic admin bypass, atomic rollback on commit failure, and real two-connection `SELECT ... FOR UPDATE` serialization + non-blocking cross-user behavior).
+  - **Deferred documented endpoints (not part of Task 3.5 approval):** `PATCH /api/v1/users/me`, `POST /api/v1/users/me/roles`, `PATCH /api/v1/users/me/addresses/{address_id}`, `DELETE /api/v1/users/me/addresses/{address_id}`, `POST /api/v1/users/me/verifications`, `GET /api/v1/users/me/verifications`.
+  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`81 passed, 2 existing non-blocking warnings in 8.23s`), `alembic current` (`0002_auth_users (head)`), `users: 0`, `refresh_tokens: 0`, `addresses: 0`, `roles: 4`, OpenAPI includes all 9 routes, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **No new migration, no frontend changes, no existing auth endpoint changes. Uncommitted; awaiting review.**
 
 ## Current
-- Task 3.3 committed locally on `feature/3.3-login-refresh-logout` (pending push/PR review).
+- Task 3.5 implemented and verified locally on `feature/3.5-rbac-ownership-guards` (uncommitted; awaiting review before commit/PR).
 
 ## Next
-- Push `feature/3.3-login-refresh-logout` and open a PR against `main` when approved.
-- Next development task: **Guide Task 3.4** (Register and login React screens) or **Task 3.5** (Role and ownership checks).
+- Review and approve committing/pushing `feature/3.5-rbac-ownership-guards` and opening a PR against `main`.
+- Next development task: **Guide Task 3.4** (Register and login React screens) or Stage 4 (Farmer/Farm management APIs).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -72,7 +82,8 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `d838588` with Tasks 2.3, 2.4, 2.5, 2.6, 3.1, and 3.2 merged; `feature/3.3-login-refresh-logout` committed locally, not pushed).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `eecff5c` with Tasks 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, and 3.3 merged; `feature/3.5-rbac-ownership-guards` uncommitted locally).
+- **Task 3.5 Authorization Policy (Approved):** DB-backed `require_roles(...)` / `require_admin` (never trust JWT `roles` claim), `verify_resource_owner(..., allow_admin=False)` default (no automatic admin bypass), and HTTP `404 RESOURCE_NOT_FOUND` for cross-user resource lookups.
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
