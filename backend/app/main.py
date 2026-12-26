@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
+from app.modules.auth.service import AuthDomainError
 
 _SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _SENSITIVE_FIELD_KEYWORDS = ("password", "secret", "token")
@@ -113,6 +114,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         return response
+
+    @application.exception_handler(AuthDomainError)
+    async def auth_domain_exception_handler(request: Request, exc: AuthDomainError):
+        request_id = getattr(request.state, "request_id", f"req_{uuid.uuid4().hex[:12]}")
+        return _error_response(exc.status_code, exc.code, exc.message, request_id)
 
     @application.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException):

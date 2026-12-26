@@ -86,7 +86,7 @@ class RegisterRequest(BaseModel):
 
 
 class UserPublicResponse(BaseModel):
-    """Safe public representation of a newly registered account (never exposes secrets)."""
+    """Safe public representation of a user account (never exposes secrets)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -100,3 +100,44 @@ class UserPublicResponse(BaseModel):
     phone_verified: bool
     preferred_lang: str
     created_at: datetime
+
+
+class LoginRequest(BaseModel):
+    """Input payload for POST /api/v1/auth/login (email or phone identifier)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    identifier: str = Field(..., min_length=3, max_length=255)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class RefreshTokenRequest(BaseModel):
+    """Input payload for POST /api/v1/auth/refresh."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    refresh_token: str = Field(..., min_length=16, max_length=512)
+
+
+class LogoutRequest(BaseModel):
+    """Input payload for POST /api/v1/auth/logout."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    refresh_token: str = Field(..., min_length=16, max_length=512)
+
+
+class TokenResponse(BaseModel):
+    """Token pair response returned by login and refresh (Option A: JSON body)."""
+
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    user: UserPublicResponse
+
+
+class LogoutResponse(BaseModel):
+    """Safe confirmation returned by POST /api/v1/auth/logout."""
+
+    message: str = "Logged out successfully."
