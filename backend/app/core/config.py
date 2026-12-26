@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     # Security (never log or return secret_key in API responses)
     secret_key: SecretStr = SecretStr("dev-only-insecure-placeholder-change-in-env")
 
+    # Database — PostgreSQL 18 (real credentials ONLY in gitignored `.env`)
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://agrisense:CHANGE_ME_LOCAL_DB_PASSWORD@127.0.0.1:5432/agrisense_db"
+    )
+    db_echo: bool = False
+    db_pool_size: int = Field(default=5, ge=1, le=50)
+    db_max_overflow: int = Field(default=10, ge=0, le=50)
+
     # CORS — comma-separated list from ALLOWED_ORIGINS
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
