@@ -42,14 +42,20 @@
   - Added 8 tables matching `DATABASE_DESIGN.md` Section 4.1: `users`, `roles`, `user_roles`, `refresh_tokens`, `farmer_profiles`, `vendor_profiles`, `buyer_profiles`, and `addresses` (with `CHECK`/`UNIQUE`/FK `CASCADE` & `RESTRICT` constraints, plus `passive_deletes="all"` fix on `Role.user_roles`).
   - Generated, manually inspected, and applied incremental Alembic migration [0002_auth_users](../backend/alembic/versions/0002_auth_users_create_users_roles_profiles_and_auth_.py) (parent `0001_baseline`, idempotently seeds `admin`, `buyer`, `farmer`, `vendor` roles). Verified `upgrade head` → `downgrade 0001_baseline` → `upgrade head` → `0002_auth_users (head)`.
   - Added [test_users_models.py](../backend/tests/test_users_models.py) (4 CI-safe metadata/migration tests + 5 live PostgreSQL tests using rolled-back transactions).
-  - Verified: `pytest -q` (`24 passed, 2 non-blocking warnings`), `pip check` (`No broken requirements found.`), `users count: 0` (zero leaked test rows), `roles count: 4`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **Frontend untouched.**
+  - Verified: `pytest -q` (`24 passed, 2 non-blocking warnings`), `pip check` (`No broken requirements found.`), `users count: 0` (zero leaked test rows), `roles count: 4`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **Frontend untouched. Merged into `main` via PR #5 (`7c7c271`).**
+- **Guide Task 3.2 (Register API with Argon2id Password Hashing — Branch `feature/3.2-register-api`, committed locally):**
+  - Installed `pwdlib[argon2]==0.4.2` and `email-validator==2.4.0` (Python `3.14` Windows & Linux wheels) pinned in [requirements.txt](../backend/requirements.txt).
+  - Created [security.py](../backend/app/core/security.py) (`PasswordHash.recommended()` / Argon2id `hash_password` & `verify_password`) and modular auth package (`backend/app/modules/auth/`: [schemas.py](../backend/app/modules/auth/schemas.py), [service.py](../backend/app/modules/auth/service.py), [router.py](../backend/app/modules/auth/router.py)), mounted in [router.py](../backend/app/api/v1/router.py) as **`POST /api/v1/auth/register`** (`201 Created`).
+  - Enforced: min `8` / max `128` password policy, `EmailStr` validation + lowercasing + whitespace-to-`None`, pre-length phone space/hyphen normalization, email-or-phone requirement, allowed self-register roles (`farmer`/`vendor`/`buyer`; `admin` rejected with HTTP `422` on both schema and service layers), atomic creation of user + roles + role profile(s) (`vendor_business_name` required for `vendor`, non-blank), `IntegrityError` constraint-specific mapping (`uq_users_email` / `uq_users_phone` → HTTP `409`; unexpected integrity errors re-raised after rollback), and recursive redaction of password/secret/token values in HTTP `422` validation error details in [main.py](../backend/app/main.py).
+  - Added 27 tests in [test_auth_register.py](../backend/tests/test_auth_register.py) (22 CI-safe unit tests + 5 rolled-back live PostgreSQL integration tests, covering boundary lengths `7`/`8`/`128`/`129`, whitespace email/business name, formatted phone, oversized/integer password `422` redaction, unexpected `IntegrityError` re-raise, phone-only live signup, and zero-orphan duplicate verification).
+  - Verified: `pip check` (`No broken requirements found.`), `pytest -q` (`51 passed, 2 non-blocking warnings in 2.67s`), `users count: 0`, `roles count: 4`, OpenAPI paths `['/api/v1/auth/register', '/api/v1/health', '/api/v1/health/db']`, `/api/v1/health` HTTP `200` (`physical_pump_automation_enabled: false`), `/api/v1/health/db` HTTP `200` (`connected`), `git diff --check` clean, and `.env` ignored. **No new migration, no frontend changes, not pushed or merged.**
 
 ## Current
-- Task 3.1 implemented, verified, committed, and pushed on `feature/3.1-users-roles-profiles` (pending PR review, CI, and merge into `main`).
+- Task 3.2 committed locally on `feature/3.2-register-api` (pending push/PR review).
 
 ## Next
-- Open PR for `feature/3.1-users-roles-profiles`, verify GitHub Actions CI passes, and merge into `main`.
-- Next development task: **Guide Task 3.2** (Register API with Argon2 password hashing).
+- Push `feature/3.2-register-api` and open a PR against `main` when approved.
+- Next development task: **Guide Task 3.3** (Login, refresh token rotation, and logout API).
 
 ## Decisions Recorded
 - **`OQ-02` (Approved):** Launch MVP marketplace with produce, tools, and IoT items first; keep regulated seeds/fertilizers/pesticides gated (`REGULATED_INPUTS_ENABLED=false`).
@@ -59,7 +65,7 @@
 - **`OQ-06` (Approved):** COD / test mode only in MVP; no Redis until justified.
 - **`OQ-08` (Approved & Completed):** Standardized `AGENTS.md` and `docs/AGRISENSE_PROJECT_GUIDE.*` paths.
 - **`OQ-09` (Approved):** Include `shadcn/ui` alongside Tailwind CSS when setting up React in Task 2.5.
-- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `830525c` with Tasks 2.3, 2.4, 2.5, and 2.6 merged; `feature/3.1-users-roles-profiles` pending PR/CI/merge).
+- **GitHub Remote:** `https://github.com/khuntiasudhansusekhar-netizen/AgriSense-Adaptive-Farm.git` (`main` at `7c7c271` with Tasks 2.3, 2.4, 2.5, 2.6, and 3.1 merged; `feature/3.2-register-api` committed locally, not pushed).
 
 ## Known Issues / Prerequisites Before Next Tasks
 - **Docker installation postponed:** Required for **Task 2.2** (PostgreSQL + PostGIS & Mosquitto containers).
