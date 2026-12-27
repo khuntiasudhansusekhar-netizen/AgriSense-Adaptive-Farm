@@ -11,6 +11,7 @@ import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { VendorDashboardPage } from "@/pages/VendorDashboardPage";
 
 export const appRoutes: RouteObject[] = [
   {
@@ -44,7 +45,17 @@ export const appRoutes: RouteObject[] = [
           </ProtectedRoute>
         ),
       },
-      ...PLATFORM_MODULES.filter((mod) => mod.id !== "farmer").map((mod) => ({
+      {
+        path: "vendor",
+        element: (
+          <ProtectedRoute allowedRoles={["vendor"]}>
+            <VendorDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      ...PLATFORM_MODULES.filter(
+        (mod) => mod.id !== "farmer" && mod.id !== "vendor",
+      ).map((mod) => ({
         path: mod.path.replace(/^\//, ""),
         element: mod.allowedRoles ? (
           <ProtectedRoute allowedRoles={mod.allowedRoles}>
