@@ -13,8 +13,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FormField, getFormFieldDescribedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/context/AuthContext";
 import {
   ALLOWED_SELF_REGISTER_ROLES,
@@ -161,8 +162,11 @@ export function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-full-name">Full Name</Label>
+            <FormField
+              htmlFor="reg-full-name"
+              label="Full Name"
+              error={fieldErrors.fullName}
+            >
               <Input
                 id="reg-full-name"
                 name="full_name"
@@ -172,21 +176,19 @@ export function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 aria-invalid={Boolean(fieldErrors.fullName)}
-                aria-describedby={
-                  fieldErrors.fullName ? "reg-full-name-error" : undefined
-                }
+                aria-describedby={getFormFieldDescribedBy("reg-full-name", {
+                  error: fieldErrors.fullName,
+                })}
                 disabled={submitting}
               />
-              {fieldErrors.fullName && (
-                <p id="reg-full-name-error" className="text-xs text-destructive">
-                  {fieldErrors.fullName}
-                </p>
-              )}
-            </div>
+            </FormField>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="reg-email">Email Address</Label>
+              <FormField
+                htmlFor="reg-email"
+                label="Email Address"
+                error={fieldErrors.email}
+              >
                 <Input
                   id="reg-email"
                   name="email"
@@ -196,25 +198,21 @@ export function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.email || fieldErrors.contact)}
-                  aria-describedby={
-                    [
-                      fieldErrors.email ? "reg-email-error" : null,
-                      fieldErrors.contact ? "reg-contact-error" : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" ") || undefined
-                  }
+                  aria-describedby={getFormFieldDescribedBy("reg-email", {
+                    error: fieldErrors.email,
+                    extraIds: [
+                      fieldErrors.contact ? "reg-contact-error" : undefined,
+                    ],
+                  })}
                   disabled={submitting}
                 />
-                {fieldErrors.email && (
-                  <p id="reg-email-error" className="text-xs text-destructive">
-                    {fieldErrors.email}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="reg-phone">Phone Number</Label>
+              <FormField
+                htmlFor="reg-phone"
+                label="Phone Number"
+                error={fieldErrors.phone}
+              >
                 <Input
                   id="reg-phone"
                   name="phone"
@@ -224,31 +222,31 @@ export function RegisterPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.phone || fieldErrors.contact)}
-                  aria-describedby={
-                    [
-                      fieldErrors.phone ? "reg-phone-error" : null,
-                      fieldErrors.contact ? "reg-contact-error" : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" ") || undefined
-                  }
+                  aria-describedby={getFormFieldDescribedBy("reg-phone", {
+                    error: fieldErrors.phone,
+                    extraIds: [
+                      fieldErrors.contact ? "reg-contact-error" : undefined,
+                    ],
+                  })}
                   disabled={submitting}
                 />
-                {fieldErrors.phone && (
-                  <p id="reg-phone-error" className="text-xs text-destructive">
-                    {fieldErrors.phone}
-                  </p>
-                )}
-              </div>
+              </FormField>
             </div>
             {fieldErrors.contact && (
-              <p id="reg-contact-error" className="-mt-2 text-xs text-destructive">
+              <p
+                id="reg-contact-error"
+                role="alert"
+                className="-mt-2 text-xs text-destructive"
+              >
                 {fieldErrors.contact}
               </p>
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-password">Password (8–128 characters)</Label>
+            <FormField
+              htmlFor="reg-password"
+              label="Password (8–128 characters)"
+              error={fieldErrors.password}
+            >
               <div className="relative">
                 <Input
                   id="reg-password"
@@ -259,9 +257,9 @@ export function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={
-                    fieldErrors.password ? "reg-password-error" : undefined
-                  }
+                  aria-describedby={getFormFieldDescribedBy("reg-password", {
+                    error: fieldErrors.password,
+                  })}
                   disabled={submitting}
                   className="pr-10"
                 />
@@ -278,12 +276,7 @@ export function RegisterPage() {
                   )}
                 </button>
               </div>
-              {fieldErrors.password && (
-                <p id="reg-password-error" className="text-xs text-destructive">
-                  {fieldErrors.password}
-                </p>
-              )}
-            </div>
+            </FormField>
 
             <fieldset
               className="space-y-2"
@@ -332,8 +325,11 @@ export function RegisterPage() {
             </fieldset>
 
             {isVendorSelected && (
-              <div className="space-y-1.5">
-                <Label htmlFor="reg-vendor-business">Vendor Business Name</Label>
+              <FormField
+                htmlFor="reg-vendor-business"
+                label="Vendor Business Name"
+                error={fieldErrors.vendorBusinessName}
+              >
                 <Input
                   id="reg-vendor-business"
                   name="vendor_business_name"
@@ -342,27 +338,16 @@ export function RegisterPage() {
                   value={vendorBusinessName}
                   onChange={(e) => setVendorBusinessName(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.vendorBusinessName)}
-                  aria-describedby={
-                    fieldErrors.vendorBusinessName
-                      ? "reg-vendor-business-error"
-                      : undefined
-                  }
+                  aria-describedby={getFormFieldDescribedBy("reg-vendor-business", {
+                    error: fieldErrors.vendorBusinessName,
+                  })}
                   disabled={submitting}
                 />
-                {fieldErrors.vendorBusinessName && (
-                  <p
-                    id="reg-vendor-business-error"
-                    className="text-xs text-destructive"
-                  >
-                    {fieldErrors.vendorBusinessName}
-                  </p>
-                )}
-              </div>
+              </FormField>
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-language">Preferred Language</Label>
-              <select
+            <FormField htmlFor="reg-language" label="Preferred Language">
+              <Select
                 id="reg-language"
                 name="preferred_lang"
                 value={preferredLang}
@@ -370,15 +355,14 @@ export function RegisterPage() {
                   setPreferredLang(e.target.value as PreferredLanguage)
                 }
                 disabled={submitting}
-                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {PREFERRED_LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </FormField>
 
             <Button type="submit" className="w-full" disabled={submitting}>
               <UserPlus className="size-4" aria-hidden="true" />
