@@ -6,6 +6,7 @@ discovers every registered table cleanly.
 
 from app.database.base import Base
 from app.models.auth import RefreshToken
+from app.models.farms import Farm, FarmPlot
 from app.models.users import (
     DEFAULT_ROLES,
     VENDOR_VERIFICATION_STATUSES,
@@ -30,4 +31,6 @@ __all__ = [
     "VendorProfile",
     "BuyerProfile",
     "Address",
+    "Farm",
+    "FarmPlot",
 ]

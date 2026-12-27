@@ -87,10 +87,13 @@ def test_foreign_key_delete_rules_match_database_design() -> None:
 def test_alembic_migration_chain_has_single_head_from_baseline() -> None:
     alembic_cfg = Config("alembic.ini")
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["0002_auth_users"]
+    heads = script.get_heads()
+    assert len(heads) == 1
     rev = script.get_revision("0002_auth_users")
     assert rev is not None
     assert rev.down_revision == "0001_baseline"
+    head_revs = {r.revision for r in script.walk_revisions(base="0001_baseline", head=heads[0])}
+    assert "0002_auth_users" in head_revs
 
 
 # ---------------------------------------------------------------------------
