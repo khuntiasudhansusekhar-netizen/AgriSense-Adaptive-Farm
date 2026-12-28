@@ -3,6 +3,8 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { PLATFORM_MODULES } from "@/config/modules";
 import { RootLayout } from "@/layouts/RootLayout";
+import { FarmDetailPage } from "@/pages/FarmDetailPage";
+import { FarmerDashboardPage } from "@/pages/FarmerDashboardPage";
 import { HomePage } from "@/pages/HomePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { ModulePlaceholderPage } from "@/pages/ModulePlaceholderPage";
@@ -26,7 +28,23 @@ export const appRoutes: RouteObject[] = [
           </ProtectedRoute>
         ),
       },
-      ...PLATFORM_MODULES.map((mod) => ({
+      {
+        path: "farmer",
+        element: (
+          <ProtectedRoute allowedRoles={["farmer"]}>
+            <FarmerDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "farmer/farms/:farmId",
+        element: (
+          <ProtectedRoute allowedRoles={["farmer"]}>
+            <FarmDetailPage />
+          </ProtectedRoute>
+        ),
+      },
+      ...PLATFORM_MODULES.filter((mod) => mod.id !== "farmer").map((mod) => ({
         path: mod.path.replace(/^\//, ""),
         element: mod.allowedRoles ? (
           <ProtectedRoute allowedRoles={mod.allowedRoles}>

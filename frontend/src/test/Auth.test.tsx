@@ -300,13 +300,24 @@ describe("AgriSense Frontend Auth (Task 3.4)", () => {
         headers: {},
         config: {},
       });
-      // /users/me returns authoritative roles (e.g., even if token user differed)
-      vi.spyOn(apiClient, "get").mockResolvedValueOnce({
-        data: makeUserMe(tc.roles),
-        status: 200,
-        statusText: "OK",
-        headers: {},
-        config: {},
+      // /users/me returns authoritative roles; /farms returns empty list (D5)
+      vi.spyOn(apiClient, "get").mockImplementation(async (url) => {
+        if (url === "/farms") {
+          return {
+            data: { items: [], page: 1, page_size: 20, total: 0 },
+            status: 200,
+            statusText: "OK",
+            headers: {},
+            config: {},
+          };
+        }
+        return {
+          data: makeUserMe(tc.roles),
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config: {},
+        };
       });
 
       const { router, unmount } = renderWithQuery("/login");
@@ -448,12 +459,23 @@ describe("AgriSense Frontend Auth (Task 3.4)", () => {
         config: {},
       })
       .mockRejectedValueOnce(Object.assign(new Error("Expired"), { status: 401, code: "ACCESS_TOKEN_EXPIRED" }));
-    vi.spyOn(apiClient, "get").mockResolvedValueOnce({
-      data: makeUserMe(["farmer"]),
-      status: 200,
-      statusText: "OK",
-      headers: {},
-      config: {},
+    vi.spyOn(apiClient, "get").mockImplementation(async (url) => {
+      if (url === "/farms") {
+        return {
+          data: { items: [], page: 1, page_size: 20, total: 0 },
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config: {},
+        };
+      }
+      return {
+        data: makeUserMe(["farmer"]),
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config: {},
+      };
     });
 
     const { queryClient } = renderWithQuery("/login");
@@ -719,12 +741,23 @@ describe("AgriSense Frontend Auth (Task 3.4)", () => {
       headers: {},
       config: {},
     });
-    vi.spyOn(apiClient, "get").mockResolvedValueOnce({
-      data: makeUserMe(["farmer"]),
-      status: 200,
-      statusText: "OK",
-      headers: {},
-      config: {},
+    vi.spyOn(apiClient, "get").mockImplementation(async (url) => {
+      if (url === "/farms") {
+        return {
+          data: { items: [], page: 1, page_size: 20, total: 0 },
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config: {},
+        };
+      }
+      return {
+        data: makeUserMe(["farmer"]),
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config: {},
+      };
     });
 
     const { router, queryClient } = renderWithQuery("/irrigation");
